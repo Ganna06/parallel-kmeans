@@ -1,0 +1,13 @@
+# Maven build output
+target/
+
+# Compiled Java files
+*.class
+
+# IDE settings
+.vscode/
+.idea/
+*.iml
+
+# Log files
+*.log
