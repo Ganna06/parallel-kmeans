@@ -9,7 +9,7 @@
 - [x] SSE Calculation
 - [x] Overall and Per-Iteration Timing
 - [x] Sequential Manual Testing (133/133 checks passed)
-- [ ] Parallel K-Means Implementation
+- [x] Parallel K-Means Implementation
 - [ ] Sequential vs. Parallel Correctness Testing
 - [ ] Performance Experiments
 - [ ] Cluster Visualization
