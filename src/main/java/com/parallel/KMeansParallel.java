@@ -114,6 +114,9 @@ public class KMeansParallel implements KMeans {
                 }
 
                 // Reseed empty clusters using the existing utility.
+
+                boolean reseeded = false;
+
                 for (int clusterIndex = 0; clusterIndex < k; clusterIndex++) {
 
                     if (counts[clusterIndex] == 0) {
@@ -132,6 +135,7 @@ public class KMeansParallel implements KMeans {
                                 farthestPoint);
 
                         activeCentroids.add(farthestPoint);
+                        reseeded = true;
                     }
                 }
 
@@ -157,7 +161,7 @@ public class KMeansParallel implements KMeans {
                         iterationEnd - iterationStart);
 
                 // Stop if the centroids have converged.
-                if (maxMovement <= config.getTolerance()) {
+                if (!reseeded && maxMovement <= config.getTolerance()) {
                     break;
                 }
             }
