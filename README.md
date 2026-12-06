@@ -10,7 +10,7 @@
 - [x] Overall and Per-Iteration Timing
 - [x] Sequential Manual Testing (133/133 checks passed)
 - [x] Parallel K-Means Implementation
-- [ ] Sequential vs. Parallel Correctness Testing
-- [ ] Performance Experiments
+- [x] Sequential vs. Parallel Correctness Testing
+- [x] Performance Experiments
 - [ ] Cluster Visualization
 - [ ] Final Documentation
