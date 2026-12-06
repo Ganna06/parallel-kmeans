@@ -1,5 +1,4 @@
 ## Project Status
-
 - [x] Core Data Models
 - [x] Input Validation
 - [x] Synthetic Data Generation
@@ -8,9 +7,11 @@
 - [x] Empty Cluster Handling
 - [x] SSE Calculation
 - [x] Overall and Per-Iteration Timing
-- [x] Sequential Manual Testing (133/133 checks passed)
+- [x] Sequential Manual Testing (125/125 checks passed)
 - [x] Parallel K-Means Implementation
-- [x] Sequential vs. Parallel Correctness Testing
+- [x] Sequential vs. Parallel Correctness Testing (9/9 passed)
+- [x] Parallel Edge-Case Testing (11/11 passed)
 - [x] Performance Experiments
+- [x] Benchmark Correctness Verification (50/50 comparisons passed)
 - [ ] Cluster Visualization
 - [ ] Final Documentation
