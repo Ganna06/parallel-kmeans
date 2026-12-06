@@ -10,6 +10,7 @@ public class KMeansResult {
     private final double sse;
     private final long executionTimeNanos;
     private final List<Long> iterationTimesNanos;
+    private final List<IterationSnapshot> iterationHistory;
 
     public KMeansResult(
             List<Point> centroids,
@@ -30,6 +31,20 @@ public class KMeansResult {
             long executionTimeNanos,
             List<Long> iterationTimesNanos) {
 
+        this(centroids, assignments, iterations,
+                sse, executionTimeNanos,
+                iterationTimesNanos, List.of());
+    }
+
+    public KMeansResult(
+            List<Point> centroids,
+            int[] assignments,
+            int iterations,
+            double sse,
+            long executionTimeNanos,
+            List<Long> iterationTimesNanos,
+            List<IterationSnapshot> iterationHistory) {
+
         this.centroids = List.copyOf(centroids);
         this.assignments = assignments.clone();
         this.iterations = iterations;
@@ -37,6 +52,9 @@ public class KMeansResult {
         this.executionTimeNanos = executionTimeNanos;
         this.iterationTimesNanos =
                 List.copyOf(iterationTimesNanos);
+
+        this.iterationHistory =
+                List.copyOf(iterationHistory);
     }
 
     public List<Point> getCentroids() {
@@ -61,5 +79,9 @@ public class KMeansResult {
 
     public List<Long> getIterationTimesNanos() {
         return iterationTimesNanos;
+    }
+
+    public List<IterationSnapshot> getIterationHistory() {
+        return iterationHistory;
     }
 }

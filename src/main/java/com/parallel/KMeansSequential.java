@@ -3,10 +3,14 @@ package com.parallel;
 import java.util.ArrayList;
 import java.util.List;
 
-public class KMeansSequential implements KMeans{
+public class KMeansSequential implements KMeans {
 
     @Override
     public KMeansResult fit(List<Point> data, KMeansConfig config) {
+        return fit(data, config, false);
+    }
+
+    public KMeansResult fit(List<Point> data, KMeansConfig config, boolean recordHistory) {
 
         KMeansValidator.validate(data, config);
 
@@ -25,6 +29,7 @@ public class KMeansSequential implements KMeans{
         int iterations = 0;
 
         List<Long> iterationTimesNanos = new ArrayList<>();
+        List<IterationSnapshot> iterationHistory = new ArrayList<>();
 
         while (iterations < config.getMaxIterations()) {
 
@@ -35,6 +40,10 @@ public class KMeansSequential implements KMeans{
             }
 
             assignPoints(data, clusters, assignments);
+
+            if (recordHistory) {
+                iterationHistory.add(createSnapshot(iterations + 1, clusters, assignments));
+            }
 
             double maxMovement = updateCentroids(data, clusters);
 
@@ -47,15 +56,11 @@ public class KMeansSequential implements KMeans{
             }
         }
 
-    
-
         for (Cluster cluster : clusters) {
             cluster.clearPoints();
         }
 
         assignPoints(data, clusters, assignments);
-
-   
 
         List<Point> finalCentroids = new ArrayList<>();
 
@@ -63,44 +68,68 @@ public class KMeansSequential implements KMeans{
             finalCentroids.add(cluster.getCentroid());
         }
 
+        if (recordHistory) {
+            iterationHistory.add(
+                    new IterationSnapshot(
+                            iterations + 1,
+                            finalCentroids,
+                            assignments));
+        }
+
         double sse = calculateSSE(data, finalCentroids, assignments);
 
         long executionTimeNanos = System.nanoTime() - startTime;
 
         return new KMeansResult(
-            finalCentroids,
-            assignments,
-            iterations,
-            sse,
-            executionTimeNanos,
-            iterationTimesNanos
-        );
+                finalCentroids,
+                assignments,
+                iterations,
+                sse,
+                executionTimeNanos,
+                iterationTimesNanos,
+                iterationHistory);
     }
 
+    private IterationSnapshot createSnapshot(
+            int iterationNumber,
+            List<Cluster> clusters,
+            int[] assignments) {
 
-    private void assignPoints(List<Point> data,List<Cluster> clusters,int[] assignments) {
+        List<Point> centroids = new ArrayList<>();
 
-            for(int i = 0; i < data.size(); i++){
-                Point point = data.get(i);
-                double minDistance = Double.POSITIVE_INFINITY;
-                int nearestCluster = 0;
+        for (Cluster cluster : clusters) {
+            centroids.add(cluster.getCentroid());
+        }
 
-                for (int j = 0; j < clusters.size(); j++) {
+        return new IterationSnapshot(
+                iterationNumber,
+                centroids,
+                assignments);
+    }
 
-                    Point centroid = clusters.get(j).getCentroid();
-                    double distance = point.distanceSquared(centroid);
+    private void assignPoints(List<Point> data, List<Cluster> clusters, int[] assignments) {
 
-                    if (distance < minDistance) {
+        for (int i = 0; i < data.size(); i++) {
+            Point point = data.get(i);
+            double minDistance = Double.POSITIVE_INFINITY;
+            int nearestCluster = 0;
 
-                        minDistance = distance;
-                        nearestCluster = j;
+            for (int j = 0; j < clusters.size(); j++) {
 
-                    }
+                Point centroid = clusters.get(j).getCentroid();
+                double distance = point.distanceSquared(centroid);
+
+                if (distance < minDistance) {
+
+                    minDistance = distance;
+                    nearestCluster = j;
+
                 }
-                assignments[i] = nearestCluster;
-                clusters.get(nearestCluster).addPoint(point);
             }
-    }   
+            assignments[i] = nearestCluster;
+            clusters.get(nearestCluster).addPoint(point);
+        }
+    }
 
     private double updateCentroids(List<Point> data, List<Cluster> clusters) {
 
@@ -109,10 +138,10 @@ public class KMeansSequential implements KMeans{
         List<Cluster> emptyClusters = new ArrayList<>();
 
         for (Cluster cluster : clusters) {
-            
-            if(cluster.size() == 0){
-                 emptyClusters.add(cluster);
-                 continue;
+
+            if (cluster.size() == 0) {
+                emptyClusters.add(cluster);
+                continue;
             }
 
             Point oldCentroid = cluster.getCentroid();
@@ -122,7 +151,7 @@ public class KMeansSequential implements KMeans{
             activeCentroids.add(newCentroid);
             double movement = Math.sqrt(oldCentroid.distanceSquared(newCentroid));
 
-            if(movement > maxMovement){
+            if (movement > maxMovement) {
                 maxMovement = movement;
             }
         }
@@ -139,12 +168,11 @@ public class KMeansSequential implements KMeans{
         return maxMovement;
     }
 
-
-    private double calculateSSE(List<Point> data,List<Point> centroids,int[] assignments) {
+    private double calculateSSE(List<Point> data, List<Point> centroids, int[] assignments) {
 
         double sse = 0.0;
 
-        for(int i = 0; i < data.size(); i++){
+        for (int i = 0; i < data.size(); i++) {
             Point point = data.get(i);
             int clusterIndex = assignments[i];
             Point centroid = centroids.get(clusterIndex);
@@ -153,6 +181,5 @@ public class KMeansSequential implements KMeans{
 
         return sse;
     }
-
 
 }
