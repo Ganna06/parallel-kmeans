@@ -3,8 +3,6 @@ package com.parallel;
 import java.util.ArrayList;
 import java.util.List;
 
-
-
 public class Cluster {
 
     private Point centroid;
