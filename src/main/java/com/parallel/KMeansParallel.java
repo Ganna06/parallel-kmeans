@@ -4,28 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ForkJoinPool;
 
-/**
- * Parallel implementation of K-Means using the Fork/Join framework.
- *
- * Point assignments are performed in parallel, while each task
- * maintains its own local accumulators.
- */
 public class KMeansParallel implements KMeans {
 
     private static final int DEFAULT_THRESHOLD = 1000;
 
     private final int threshold;
 
-    /**
-     * Creates a parallel K-Means implementation with the default threshold.
-     */
     public KMeansParallel() {
         this(DEFAULT_THRESHOLD);
     }
 
-    /**
-     * Creates a parallel K-Means implementation with a custom threshold.
-     */
     public KMeansParallel(int threshold) {
 
         if (threshold <= 0) {
@@ -39,12 +27,18 @@ public class KMeansParallel implements KMeans {
     @Override
     public KMeansResult fit(List<Point> data, KMeansConfig config) {
 
-        // Validate the input before starting.
+        return fit(data, config, false);
+    }
+
+    public KMeansResult fit(
+            List<Point> data,
+            KMeansConfig config,
+            boolean recordHistory) {
+
         KMeansValidator.validate(data, config);
 
         long startTime = System.nanoTime();
 
-        // Initialize the centroids using the existing initializer.
         List<Point> centroids = KMeansInitializer.initialize(data, config);
 
         int k = config.getK();
@@ -56,7 +50,8 @@ public class KMeansParallel implements KMeans {
 
         List<Long> iterationTimesNanos = new ArrayList<>();
 
-        // Create a dedicated Fork/Join pool for this execution.
+        List<IterationSnapshot> iterationHistory = new ArrayList<>();
+
         ForkJoinPool pool = new ForkJoinPool();
 
         try {
@@ -65,7 +60,6 @@ public class KMeansParallel implements KMeans {
 
                 long iterationStart = System.nanoTime();
 
-                // Perform point assignments in parallel.
                 PartialResult partialResult = pool.invoke(
                         new KMeansAssignTask(
                                 data,
@@ -76,13 +70,21 @@ public class KMeansParallel implements KMeans {
 
                 assignments = partialResult.getAssignments();
 
+                if (recordHistory) {
+
+                    iterationHistory.add(
+                            new IterationSnapshot(
+                                    iterations + 1,
+                                    centroids,
+                                    assignments));
+                }
+
                 double[] sumX = partialResult.getSumX();
                 double[] sumY = partialResult.getSumY();
                 int[] counts = partialResult.getCounts();
 
                 List<Point> updatedCentroids = new ArrayList<>(k);
 
-                // Calculate the new centroid for every non-empty cluster.
                 for (int clusterIndex = 0; clusterIndex < k; clusterIndex++) {
 
                     if (counts[clusterIndex] > 0) {
@@ -96,13 +98,11 @@ public class KMeansParallel implements KMeans {
 
                     } else {
 
-                        // Temporarily retain the old centroid.
                         updatedCentroids.add(
                                 centroids.get(clusterIndex));
                     }
                 }
 
-                // Keep track of non-empty updated centroids.
                 List<Point> activeCentroids = new ArrayList<>();
 
                 for (int clusterIndex = 0; clusterIndex < k; clusterIndex++) {
@@ -112,8 +112,6 @@ public class KMeansParallel implements KMeans {
                                 updatedCentroids.get(clusterIndex));
                     }
                 }
-
-                // Reseed empty clusters using the existing utility.
 
                 boolean reseeded = false;
 
@@ -139,7 +137,6 @@ public class KMeansParallel implements KMeans {
                     }
                 }
 
-                // Calculate the maximum movement between old and new centroids.
                 double maxMovement = 0.0;
 
                 for (int clusterIndex = 0; clusterIndex < k; clusterIndex++) {
@@ -160,13 +157,11 @@ public class KMeansParallel implements KMeans {
                 iterationTimesNanos.add(
                         iterationEnd - iterationStart);
 
-                // Stop if the centroids have converged.
                 if (!reseeded && maxMovement <= config.getTolerance()) {
                     break;
                 }
             }
 
-            // Perform one final assignment using the final centroids.
             PartialResult finalResult = pool.invoke(
                     new KMeansAssignTask(
                             data,
@@ -177,7 +172,15 @@ public class KMeansParallel implements KMeans {
 
             assignments = finalResult.getAssignments();
 
-            // Calculate the final sum of squared errors.
+            if (recordHistory) {
+
+                iterationHistory.add(
+                        new IterationSnapshot(
+                                iterations + 1,
+                                centroids,
+                                assignments));
+            }
+
             double sse = calculateSSE(
                     data,
                     centroids,
@@ -191,19 +194,15 @@ public class KMeansParallel implements KMeans {
                     iterations,
                     sse,
                     executionTimeNanos,
-                    iterationTimesNanos);
+                    iterationTimesNanos,
+                    iterationHistory);
 
         } finally {
 
-            // Release the Fork/Join pool resources.
             pool.shutdown();
         }
     }
-
-    /**
-     * Calculates the Sum of Squared Errors (SSE)
-     * using the final assignments and centroids.
-     */
+    
     private double calculateSSE(
             List<Point> data,
             List<Point> centroids,
